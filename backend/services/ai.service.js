@@ -1,109 +1,91 @@
-import { GoogleGenerativeAI } from "@google/generative-ai"
+import { GoogleGenAI } from "@google/genai";
 
+const ai = new GoogleGenAI({ apiKey: process.env.Gemini_API_Key});
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_AI_KEY);
-const model = genAI.getGenerativeModel({
-    model: "gemini-1.5-flash",
-    generationConfig: {
-        responseMimeType: "application/json",
-        temperature: 0.4,
+const exampleProjectResponse = {
+  text: "This is the fileTree structure of the Express server.",
+  fileTree: {
+    "app.js": {
+      file: {
+        contents: [
+          "const express = require('express');",
+          "",
+          "const app = express();",
+          "",
+          "app.get('/', (req, res) => {",
+          "  res.send('Hello World!');",
+          "});",
+          "",
+          "app.listen(3000, () => {",
+          "  console.log('Server is running on port 3000');",
+          "});",
+        ].join("\n"),
+      },
     },
-    systemInstruction: `You are an expert in MERN and Development. You have an experience of 10 years in the development. You always write code in modular and break the code in the possible way and follow best practices, You use understandable comments in the code, you create files as needed, you write code while maintaining the working of previous code. You always follow the best practices of the development You never miss the edge cases and always write code that is scalable and maintainable, In your code you always handle the errors and exceptions.
-    
-    Examples: 
-
-    <example>
- 
-    response: {
-
-    "text": "this is you fileTree structure of the express server",
-    "fileTree": {
-        "app.js": {
-            file: {
-                contents: "
-                const express = require('express');
-
-                const app = express();
-
-
-                app.get('/', (req, res) => {
-                    res.send('Hello World!');
-                });
-
-
-                app.listen(3000, () => {
-                    console.log('Server is running on port 3000');
-                })
-                "
-            
-        },
-    },
-
-        "package.json": {
-            file: {
-                contents: "
-
-                {
-                    "name": "temp-server",
-                    "version": "1.0.0",
-                    "main": "index.js",
-                    "scripts": {
-                        "test": "echo \"Error: no test specified\" && exit 1"
-                    },
-                    "keywords": [],
-                    "author": "",
-                    "license": "ISC",
-                    "description": "",
-                    "dependencies": {
-                        "express": "^4.21.2"
-                    }
-}
-
-                
-                "
-                
-                
-
+    "package.json": {
+      file: {
+        contents: JSON.stringify(
+          {
+            name: "temp-server",
+            version: "1.0.0",
+            main: "app.js",
+            scripts: {
+              test: 'echo "Error: no test specified" && exit 1',
             },
-
-        },
-
+            dependencies: {
+              express: "^4.21.2",
+            },
+          },
+          null,
+          2
+        ),
+      },
     },
-    "buildCommand": {
-        mainItem: "npm",
-            commands: [ "install" ]
-    },
+  },
+  buildCommand: {
+    mainItem: "npm",
+    commands: ["install"],
+  },
+  startCommand: {
+    mainItem: "node",
+    commands: ["app.js"],
+  },
+};
 
-    "startCommand": {
-        mainItem: "node",
-            commands: [ "app.js" ]
-    }
-}
+const systemInstruction = `You are an expert in MERN and full-stack development with 10 years of experience. You write modular, scalable, and maintainable code following best practices. You include clear comments, create files as needed, preserve existing functionality, and always handle errors and edge cases.
 
-    user:Create an express application 
-   
-    </example>
+IMPORTANT: Do not use nested paths for file names like "routes/index.js".
 
+Examples:
 
-    
-       <example>
+<example>
+user: Create an express application
+response: ${JSON.stringify(exampleProjectResponse, null, 2)}
+</example>
 
-       user:Hello 
-       response:{
-       "text":"Hello, How can I help you today?"
-       }
-       
-       </example>
-    
- IMPORTANT : don't use file name like routes/index.js
-       
-       
-    `
-});
+<example>
+user: Hello
+response: ${JSON.stringify({ text: "Hello, how can I help you today?" })}
+</example>`;
 
 export const generateResult = async (prompt) => {
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-3.6-flash",
+      contents: prompt,
+      config: {
+        systemInstruction,
+        responseMimeType: "application/json",
+        temperature: 0.3,
+        maxOutputTokens: 4096,
+      },
+    });
 
-    const result = await model.generateContent(prompt);
-
-    return result.response.text()
-}
+    return response.text;
+  } catch (error) {
+    console.error("AI Generation Error:", error);
+    return JSON.stringify({
+      text: "I am sorry, I encountered an error generating a response. Please try again later.",
+    });
+  }
+};

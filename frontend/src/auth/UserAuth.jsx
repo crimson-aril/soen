@@ -1,41 +1,79 @@
-import React, { useContext, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { UserContext } from '../context/user.context'
+import { useContext, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { UserContext } from "../context/userContext";
+import axios from "../config/axios";
+import { invalidateSession, isUserDeletedError } from "../utils/session";
+import { showError } from "../utils/toast";
 
 const UserAuth = ({ children }) => {
+  const { user, setUser } = useContext(UserContext);
+  const [loading, setLoading] = useState(!user);
+  const token = localStorage.getItem("token");
+  const navigate = useNavigate();
 
-    const { user } = useContext(UserContext)
-    const [ loading, setLoading ] = useState(true)
-    const token = localStorage.getItem('token')
-    const navigate = useNavigate()
-
-
-
-
-    useEffect(() => {
-        if (user) {
-            setLoading(false)
-        }
-
-        if (!token) {
-            navigate('/login')
-        }
-
-        if (!user) {
-            navigate('/login')
-        }
-
-    }, [])
-
-    if (loading) {
-        return <div>Loading...</div>
+  useEffect(() => {
+    if (!token) {
+      navigate("/login");
+      return;
     }
 
+    if (user) {
+      return;
+    }
 
+    axios
+      .get("/users/profile")
+      .then((res) => {
+        setUser(res.data.user);
+        setLoading(false);
+      })
+      .catch((error) => {
+        if (isUserDeletedError(error)) {
+          invalidateSession({
+            message: "Your account was removed. Please register again.",
+            setUser,
+            navigate,
+          });
+          return;
+        }
+
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        showError("Session expired. Please log in again.");
+        navigate("/login");
+      });
+  }, [navigate, setUser, token, user]);
+
+  useEffect(() => {
+    if (!user?.email || !token) {
+      return undefined;
+    }
+
+    const verifySession = () => {
+      axios.get("/users/profile").catch((error) => {
+        if (isUserDeletedError(error)) {
+          invalidateSession({
+            message: "Your account was removed. Please register again.",
+            setUser,
+            navigate,
+          });
+        }
+      });
+    };
+
+    const intervalId = window.setInterval(verifySession, 20000);
+    return () => window.clearInterval(intervalId);
+  }, [user?.email, token, setUser, navigate]);
+
+  if (loading) {
     return (
-        <>
-            {children}</>
-    )
-}
+      <div className="flex min-h-screen items-center justify-center bg-gray-900 text-xl text-white">
+        Loading...
+      </div>
+    );
+  }
 
-export default UserAuth
+  return <>{children}</>;
+};
+
+export default UserAuth;

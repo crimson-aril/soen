@@ -1,0 +1,21 @@
+# MongoDB (Local)
+MONGODB_URI=mongodb://127.0.0.1:27017/soen-db
+PORT=3000
+
+# include this if pushed to MongoDB Atlas
+MONGODB_USERNAME=
+MONGODB_PASSWORD=
+
+# Redis (Local - used by redis.service.js / presence.service.js)
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_URL=redis://127.0.0.1:6379
+
+# include this if pushed to redis cloud
+REDIS_PASSWORD=
+
+# JWT Authentication (used by auth.middleware.js & user.service.js)
+JWT_SECRET=your_super_secret_jwt_key_here
+
+# Gemini AI (matches your ai.service.js)
+Gemini_API_Key=your_actual_gemini_api_key_here

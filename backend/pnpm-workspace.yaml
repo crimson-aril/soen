@@ -1,0 +1,5 @@
+allowBuilds:
+  bcrypt: true
+  protobufjs: true
+minimumReleaseAgeExclude:
+  - mongoose@9.13.1
